@@ -1,41 +1,26 @@
-# TuningPanel: F2 toggles live sliders for the main movement numbers in PlayerStats. Changes apply
-# immediately (derived gravity and jump speed are recalculated from them). Save writes player_stats.tres;
-# Reset reloads it. Built entirely in code.
+# TuningPanel UI: the F2 window, created by the TuningPanel autoload in debug builds only. One tab per
+# registered tab name; each tab holds a TuningSection per resource plus Save/Reset buttons for that tab.
 extends CanvasLayer
 
-const STATS_PATH: String = "res://entities/player/player_stats.tres"
-const FONT_SIZE: int = 18
+const FONT_SIZE: int = 16
 const MARGIN: int = 16
-const SLIDER_WIDTH: float = 360.0
-## One row per tuned value: [property, min, max, step].
-const SLIDERS: Array = [
-	[&"max_run_speed", 200.0, 1600.0, 10.0],
-	[&"ground_accel", 1000.0, 20000.0, 100.0],
-	[&"jump_height", 64.0, 512.0, 2.0],
-	[&"time_to_apex", 0.15, 0.6, 0.01],
-	[&"fall_gravity_multiplier", 1.0, 6.0, 0.05],
-	[&"max_fall_speed", 500.0, 3000.0, 50.0],
-	[&"dash_distance", 100.0, 800.0, 10.0],
-	[&"dash_duration", 0.05, 0.4, 0.01],
-]
+const PANEL_WIDTH: float = 720.0
+const CANVAS_LAYER: int = 11
 
-var _stats: PlayerStats
-var _sliders: Dictionary[StringName, HSlider] = {}
-var _value_labels: Dictionary[StringName, Label] = {}
-var _derived_label: Label
+var _tabs: TabContainer
 var _status_label: Label
+## Tab name → the box its sections go in.
+var _section_boxes: Dictionary[String, VBoxContainer] = {}
+## Tab name → its TuningSections.
+var _sections: Dictionary[String, Array] = {}
+var _registered: Dictionary[Resource, bool] = {}
 
 
 func _ready() -> void:
+	layer = CANVAS_LAYER
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
-	var player: Player = get_tree().get_first_node_in_group(&"player") as Player
-	if player == null:
-		return
-	# The player's live stats resource: editing it changes the game immediately.
-	_stats = player.stats
 	_build()
-	_sync_sliders()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -43,39 +28,58 @@ func _unhandled_input(event: InputEvent) -> void:
 		visible = not visible
 
 
+## Adds a section for `resource` to the tab `tab_name`. A resource that is already shown is skipped.
+func add_resource(tab_name: String, resource: Resource) -> void:
+	if _registered.has(resource):
+		return
+	_registered[resource] = true
+	var section: TuningSection = TuningSection.new()
+	section.setup(resource, FONT_SIZE)
+	_get_section_box(tab_name).add_child(section)
+	_sections[tab_name].append(section)
+
+
 func _build() -> void:
 	var panel: PanelContainer = PanelContainer.new()
-	# Grows leftward from the right edge as rows are added (otherwise it would extend off-screen).
+	# Grows leftward from the right edge (otherwise it would extend off-screen).
 	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	panel.custom_minimum_size = Vector2(PANEL_WIDTH, get_viewport().get_visible_rect().size.y - 2.0 * MARGIN)
 	add_child(panel)
 	var box: VBoxContainer = VBoxContainer.new()
 	panel.add_child(box)
 	box.add_child(_make_label("Tuning (F2)"))
-	for row: Array in SLIDERS:
-		var property: StringName = row[0]
-		var label: Label = _make_label("")
-		box.add_child(label)
-		_value_labels[property] = label
-		var slider: HSlider = HSlider.new()
-		slider.min_value = row[1]
-		slider.max_value = row[2]
-		slider.step = row[3]
-		slider.custom_minimum_size.x = SLIDER_WIDTH
-		# No keyboard focus: arrow keys and Space must keep controlling the player, not the slider.
-		slider.focus_mode = Control.FOCUS_NONE
-		slider.value_changed.connect(_on_slider_changed.bind(property))
-		box.add_child(slider)
-		_sliders[property] = slider
-	_derived_label = _make_label("")
-	box.add_child(_derived_label)
-	var buttons: HBoxContainer = HBoxContainer.new()
-	box.add_child(buttons)
-	buttons.add_child(_make_button("Save", _save))
-	buttons.add_child(_make_button("Reset", _reset))
+	_tabs = TabContainer.new()
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# No keyboard focus anywhere: arrow keys and Space must keep controlling the player.
+	_tabs.tab_focus_mode = Control.FOCUS_NONE
+	_tabs.add_theme_font_size_override(&"font_size", FONT_SIZE)
+	box.add_child(_tabs)
 	_status_label = _make_label("")
 	box.add_child(_status_label)
-	# Anchored only now that the rows exist, so the minimum size it is placed with is the real one.
 	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, MARGIN)
+
+
+func _get_section_box(tab_name: String) -> VBoxContainer:
+	if _section_boxes.has(tab_name):
+		return _section_boxes[tab_name]
+	var page: VBoxContainer = VBoxContainer.new()
+	page.name = tab_name
+	_tabs.add_child(page)
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.focus_mode = Control.FOCUS_NONE
+	page.add_child(scroll)
+	var sections: VBoxContainer = VBoxContainer.new()
+	sections.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(sections)
+	var buttons: HBoxContainer = HBoxContainer.new()
+	page.add_child(buttons)
+	buttons.add_child(_make_button("Save %s" % tab_name, _save.bind(tab_name)))
+	buttons.add_child(_make_button("Reset %s" % tab_name, _reset.bind(tab_name)))
+	_section_boxes[tab_name] = sections
+	_sections[tab_name] = []
+	return sections
 
 
 func _make_label(text: String) -> Label:
@@ -94,40 +98,28 @@ func _make_button(text: String, on_pressed: Callable) -> Button:
 	return button
 
 
-func _on_slider_changed(value: float, property: StringName) -> void:
-	_stats.set(property, value)
-	_refresh_labels()
+# Writes only the resources in this tab that were changed, each to its own .tres file.
+func _save(tab_name: String) -> void:
+	var saved: PackedStringArray = []
+	var failed: PackedStringArray = []
+	for section: TuningSection in _sections[tab_name]:
+		if not section.is_dirty():
+			continue
+		var error: Error = section.save()
+		if error == OK:
+			saved.append(section.file_name())
+		else:
+			failed.append("%s (%s)" % [section.file_name(), error_string(error)])
+	if not failed.is_empty():
+		_status_label.text = "Save failed: %s" % ", ".join(failed)
+	elif saved.is_empty():
+		_status_label.text = "%s: nothing changed" % tab_name
+	else:
+		_status_label.text = "Saved %s" % ", ".join(saved)
 
 
-# Moves every slider to the stats' current values without writing them back.
-func _sync_sliders() -> void:
-	for property: StringName in _sliders:
-		_sliders[property].set_value_no_signal(_stats.get(property))
-	_refresh_labels()
-
-
-func _refresh_labels() -> void:
-	for property: StringName in _value_labels:
-		_value_labels[property].text = "%s: %s" % [property, snappedf(_stats.get(property), 0.001)]
-	_derived_label.text = "gravity: %d px/s²   jump_velocity: %d px/s   dash speed: %d px/s" % [
-			_stats.gravity, _stats.jump_velocity, _stats.dash_speed]
-
-
-func _save() -> void:
-	# ResourceSaver drops the file's uid when it rewrites it; put the same uid back so the editor
-	# doesn't see it as a new file.
-	var uid: int = ResourceLoader.get_resource_uid(STATS_PATH)
-	var error: Error = ResourceSaver.save(_stats, STATS_PATH)
-	if error == OK and uid != ResourceUID.INVALID_ID:
-		error = ResourceSaver.set_uid(STATS_PATH, uid)
-	_status_label.text = "Saved to player_stats.tres" if error == OK else "Save failed: %s" % error_string(error)
-
-
-# Throws away unsaved slider changes: copies every value from the file back into the live resource.
-func _reset() -> void:
-	var saved: Resource = ResourceLoader.load(STATS_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
-	for property: Dictionary in saved.get_property_list():
-		if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and property.usage & PROPERTY_USAGE_STORAGE:
-			_stats.set(property.name, saved.get(property.name))
-	_sync_sliders()
-	_status_label.text = "Reset to the saved file"
+# Throws away unsaved changes in this tab by reloading every resource from its file.
+func _reset(tab_name: String) -> void:
+	for section: TuningSection in _sections[tab_name]:
+		section.reset()
+	_status_label.text = "%s reset to the saved files" % tab_name

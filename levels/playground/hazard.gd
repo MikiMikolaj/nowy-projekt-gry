@@ -10,5 +10,6 @@ func _ready() -> void:
 	if attack_data == null:
 		attack_data = HAZARD_ATTACK
 	continuous = true
+	TuningPanel.register("Combat", attack_data)
 	enabled_on_ready = true
 	super()

@@ -287,11 +287,13 @@ A VBoxContainer of Labels in the top-left corner showing: the current player sta
 
 ### 9.2 Tuning panel (F2)
 
-A panel in the top-right corner with a Label + HSlider row for each of: max_run_speed, ground_accel, jump_height, time_to_apex, fall_gravity_multiplier, max_fall_speed, dash_distance, dash_duration.
+A generic panel in the top-right corner, created by the `TuningPanel` autoload in **debug builds only** (it never exists in an exported release build). Any node registers a Resource with `TuningPanel.register("Tab", resource)`; the panel builds itself from what is registered:
 
-- Changes apply live to the player's stats; derived gravity, jump_velocity and dash speed are shown and recalculated immediately.
-- **Save** writes the current values into `entities/player/player_stats.tres` (keeping the file's uid). **Reset** reloads the file, discarding unsaved changes.
-- The mouse works on the panel while gameplay input keeps working: the sliders and buttons never take keyboard focus, so Space and the arrow keys still control the player.
+- One **tab** per tab name: **Player** (PlayerStats), **Combat** (one section per AttackData file: the combo hits, air side, slam plunge/impact, walker contact, hazard) and **Walker** (WalkerStats).
+- One **slider row** per exported float/int (its `@export_range` gives min/max/step; otherwise a range around the current value is guessed) and a **checkbox** per exported bool. Enums are sliders that show the value's name. The `##` doc comment is the row's tooltip, read from the script source while running from the editor.
+- Changes apply live to the resource itself, so shared resources stay shared: editing WalkerStats changes every walker at once. PlayerStats also shows derived gravity, jump_velocity and dash speed.
+- Per tab, **Save** writes each changed resource back to its own `.tres` (keeping the file's uid) and **Reset** reloads them from disk, discarding unsaved changes.
+- The mouse works on the panel while gameplay input keeps working: no part of the panel takes keyboard focus.
 
 ## 10. Out of scope for this prototype
 

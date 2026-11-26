@@ -170,3 +170,8 @@ var jump_velocity: float:
 var dash_speed: float:
 	get:
 		return dash_distance / dash_duration
+
+
+## Derived values shown under the Player tab of the tuning panel.
+func tuning_summary() -> String:
+	return "gravity: %d px/s²   jump_velocity: %d px/s   dash speed: %d px/s" % [gravity, jump_velocity, dash_speed]

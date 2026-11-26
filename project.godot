@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 MCPRuntime="*uid://jslcecp7kac8"
 Events="*res://autoload/events.gd"
 GameFeel="*res://autoload/game_feel.gd"
+TuningPanel="*res://autoload/tuning_panel.gd"
 
 [display]
 

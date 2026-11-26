@@ -29,7 +29,8 @@ res://
 ├── addons/godot_mcp/          # MCP plugin; never modify
 ├── autoload/                  # global singletons (keep tiny)
 │   ├── events.gd              # Events: global signal bus
-│   └── game_feel.gd           # GameFeel: hitstop + slow-mo requests
+│   ├── game_feel.gd           # GameFeel: hitstop + slow-mo requests
+│   └── tuning_panel.gd        # TuningPanel: debug-only registry for the F2 tuning panel
 ├── core/                      # reusable building blocks, no game-specific logic
 │   ├── state_machine/         # state_machine.gd, state.gd
 │   ├── combat/                # hitbox.gd, hurtbox.gd, health_component.gd, attack_data.gd
@@ -49,7 +50,8 @@ res://
 ├── levels/
 │   └── playground/            # playground.tscn (main scene for now)
 ├── ui/
-│   └── debug_overlay/         # debug_overlay.tscn / .gd
+│   ├── debug_overlay/         # debug_overlay.tscn / .gd
+│   └── tuning_panel/          # tuning_panel.tscn / .gd, tuning_section.gd (built in code)
 ├── art/                       # placeholder now, comic-style later
 ├── audio/
 └── docs/                      # prototype_design.md and other design docs
@@ -65,6 +67,7 @@ res://
 - **Player logic uses a node-based state machine**, with one state per script in `entities/player/states/`. Shared physics helpers (gravity, horizontal movement) live in `player.gd`, and states call them.
 - Movement runs in `_physics_process`. Visual-only code runs in `_process`.
 - Keep scripts under about 200 lines. Split them if they grow.
+- Every new tunable Resource registers itself with the tuning panel (`TuningPanel.register("Tab", resource)` in the owner's `_ready`).
 - Comment the *why*, not the *what*. Add a one-line header comment at the top of each script saying what it is.
 
 ## Collision layers (named in Project Settings → Layer Names → 2D Physics)

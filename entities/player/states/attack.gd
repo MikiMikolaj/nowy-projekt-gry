@@ -37,6 +37,8 @@ func _ready() -> void:
 	var body: RectangleShape2D = (player.get_node(^"CollisionShape2D") as CollisionShape2D).shape as RectangleShape2D
 	_feet_y = body.size.y * 0.5 - _hitbox.position.y
 	_hitbox.hit_landed.connect(_on_hit_landed)
+	for data: AttackData in combo_attacks + [air_side_attack]:
+		TuningPanel.register("Combat", data)
 
 
 ## Which ground combo hit comes next (0 = hit 1). Read by the debug overlay.

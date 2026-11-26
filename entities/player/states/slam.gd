@@ -29,6 +29,8 @@ func _ready() -> void:
 	_sword = player.get_node(^"AttackPivot/Sword") as PlayerSword
 	_plunge_hitbox.hit_landed.connect(_on_hit_landed.bind(false))
 	_impact_hitbox.hit_landed.connect(_on_hit_landed.bind(true))
+	TuningPanel.register("Combat", plunge_attack)
+	TuningPanel.register("Combat", impact_attack)
 	var body: RectangleShape2D = (player.get_node(^"CollisionShape2D") as CollisionShape2D).shape as RectangleShape2D
 	_feet_y = body.size.y * 0.5
 

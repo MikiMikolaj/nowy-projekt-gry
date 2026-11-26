@@ -41,6 +41,9 @@ func _ready() -> void:
 	set_facing(start_facing)
 	hurtbox.hit_received.connect(_on_hit_received)
 	health.died.connect(_on_died)
+	# Every walker registers the same shared resources; the panel shows each once.
+	TuningPanel.register("Walker", stats)
+	TuningPanel.register("Combat", CONTACT_ATTACK)
 
 
 func set_facing(direction: int) -> void:

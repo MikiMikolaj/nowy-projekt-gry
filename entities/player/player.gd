@@ -40,6 +40,11 @@ var air_attack_cooldown_timer: float = 0.0
 @onready var wall_check_right: RayCast2D = $WallCheckRight
 
 
+# Registered on enter (parents enter before children ready) so the Player tab comes before Combat.
+func _enter_tree() -> void:
+	TuningPanel.register("Player", stats)
+
+
 func _ready() -> void:
 	refresh_dash()
 
