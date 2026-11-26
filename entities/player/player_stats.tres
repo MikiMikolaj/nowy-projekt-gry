@@ -6,12 +6,11 @@
 script = ExtResource("1_01d8e")
 max_run_speed = 780.0
 jump_height = 270.0
-time_to_apex = 0.29
-fall_gravity_multiplier = 3.7
-max_fall_speed = 2000.0
+time_to_apex = 0.28
+fall_gravity_multiplier = 2.1
+max_fall_speed = 2100.0
 wall_jump_velocity_x = 580.0
-dash_distance = 460.0
-dash_duration = 0.18
+dash_distance = 390.0
 perfect_dodge_enabled = false
 perfect_dodge_slow_mo_scale = 0.413
 side_hit_recoil = 20.0
