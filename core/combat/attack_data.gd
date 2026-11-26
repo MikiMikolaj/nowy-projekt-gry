@@ -9,39 +9,43 @@ enum KnockbackDirection {
 	AWAY_FROM_ATTACKER,
 }
 
+## Damage dealt per hit.
 @export var damage: int = 1
 ## Hazards (spikes, kill plane) send the player back to the last safe ground instead of knocking them back.
 @export var is_hazard: bool = false
 
 @export_group("Timing (seconds)")
-## Wind-up: the sword pulls back.
+## Wind-up before the hit, in seconds (the sword pulls back).
 @export var startup: float = 0.04
-## The sweep: hitbox on, trail visible.
+## How long the hitbox is on, in seconds (the sweep; trail visible).
 @export var active: float = 0.08
-## Follow-through: the sword eases back to rest.
+## Follow-through after the hit, in seconds (the sword eases back; dash/jump can cancel it).
 @export var recovery: float = 0.12
 
 @export_group("Movement and impact")
 ## Forward distance the attacker moves during a ground attack, in px.
 @export var lunge: float = 0.0
-## Horizontal speed applied to the target, away from the attacker's position, in px/s.
+## Horizontal speed applied to the target (direction: see knockback_direction), in px/s.
 @export var knockback: float = 0.0
 ## Upward speed applied to the target, in px/s (0 = purely sideways).
 @export var knockback_lift: float = 0.0
+## Which way knockback pushes: the attacker's facing (sword swings) or away from the attacker (slam impact).
 @export var knockback_direction: KnockbackDirection = KnockbackDirection.ATTACKER_FACING
+## Hitstop (freeze) when this attack connects, in seconds.
 @export var hitstop: float = 0.045
 ## Camera trauma added on hit (0..1).
 @export_range(0.0, 1.0) var shake: float = 0.12
 
 @export_group("Swing")
-## Sword angle where the sweep starts and ends, in degrees from the shoulder: 0 = straight ahead,
-## -90 = straight up, +90 = straight down. from < to sweeps high→low; from > to sweeps low→high.
+## Sword angle where the sweep starts, in degrees (0 = ahead, -90 = up, +90 = down).
 @export var swing_from_degrees: float = -100.0
+## Sword angle where the sweep ends; from < to sweeps high→low, from > to sweeps low→high.
 @export var swing_to_degrees: float = 75.0
 ## How far the wind-up pulls the sword back past swing_from, in degrees.
 @export var windup_degrees: float = 35.0
-## Crescent size around the shoulder: forward reach and vertical radius, in px.
+## How far the crescent (hitbox and trail) reaches forward from the shoulder, in px.
 @export var reach: float = 180.0
+## How far the crescent reaches up and down from the shoulder, in px.
 @export var arc_height: float = 132.0
 
 

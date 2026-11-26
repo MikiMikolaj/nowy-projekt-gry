@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="PlayerStats" format=3 uid="uid://besipntdtlyo2"]
 
-[ext_resource type="Script" uid="uid://dx6766hnbi44l" path="res://entities/player/player_stats.gd" id="1_01d8e"]
+[ext_resource type="Script" path="res://entities/player/player_stats.gd" id="1_01d8e"]
 
 [resource]
 script = ExtResource("1_01d8e")
@@ -8,10 +8,11 @@ max_run_speed = 780.0
 jump_height = 270.0
 time_to_apex = 0.29
 fall_gravity_multiplier = 3.7
+max_fall_speed = 2000.0
 wall_jump_velocity_x = 580.0
-dash_distance = 400.0
+dash_distance = 460.0
 dash_duration = 0.18
-dash_invincibility_time = 0.22
+perfect_dodge_enabled = false
 perfect_dodge_slow_mo_scale = 0.413
 side_hit_recoil = 20.0
 sword_rest_degrees = 120.0

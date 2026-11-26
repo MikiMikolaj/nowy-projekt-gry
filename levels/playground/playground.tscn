@@ -9,6 +9,8 @@
 [ext_resource type="PackedScene" uid="uid://uxsaort8omlx" path="res://entities/enemies/training_dummy/training_dummy.tscn" id="4_k01ge"]
 [ext_resource type="Script" uid="uid://cmds1kssttwix" path="res://entities/enemies/enemy_spawner.gd" id="8_8v5es"]
 [ext_resource type="PackedScene" uid="uid://c8brm2tsvgqwc" path="res://entities/enemies/walker/walker.tscn" id="9_ic5gw"]
+[ext_resource type="PackedScene" uid="uid://bbephjf254qhi" path="res://ui/debug_overlay/debug_overlay.tscn" id="10_qukmk"]
+[ext_resource type="PackedScene" uid="uid://cvoaxfo1lp54a" path="res://ui/tuning_panel/tuning_panel.tscn" id="11_hq5yy"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ic5gw"]
 resource_local_to_scene = true
@@ -132,3 +134,9 @@ position = Vector2(4736, -36)
 
 [node name="Walker3" parent="Walkers" unique_id=1512122010 instance=ExtResource("9_ic5gw")]
 position = Vector2(5248, -36)
+
+[node name="DebugOverlay" parent="." unique_id=1260465954 instance=ExtResource("10_qukmk")]
+layer = 10
+
+[node name="TuningPanel" parent="." unique_id=107537411 instance=ExtResource("11_hq5yy")]
+layer = 11

@@ -52,9 +52,9 @@ func boosted(data: AttackData) -> AttackData:
 
 func _on_hit_evaded(hitbox: Hitbox) -> void:
 	var stats: PlayerStats = _player.stats
-	# Only the dash i-frames count (not post-hurt invincibility), only enemy attacks (not spikes or the
-	# kill plane), and only once per dash.
-	if not stats.perfect_dodge_enabled or not _player.damage.dash_invincible or _triggered_this_dash:
+	# Only the dash counts (not post-hurt invincibility), only enemy attacks (not spikes or the kill plane),
+	# and only once per dash.
+	if not stats.perfect_dodge_enabled or not _player.is_dashing or _triggered_this_dash:
 		return
 	if hitbox.attack_data == null or hitbox.attack_data.is_hazard:
 		return

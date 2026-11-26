@@ -39,6 +39,11 @@ func _ready() -> void:
 	_hitbox.hit_landed.connect(_on_hit_landed)
 
 
+## Which ground combo hit comes next (0 = hit 1). Read by the debug overlay.
+func get_combo_step() -> int:
+	return _combo_step
+
+
 # Runs even when another state is active: the combo memory must expire while the player runs around.
 func _physics_process(delta: float) -> void:
 	if state_machine.current_state == self or _combo_reset_timer <= 0.0:

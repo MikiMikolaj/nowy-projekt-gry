@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cvoaxfo1lp54a"]
+
+[ext_resource type="Script" uid="uid://b3nfnd415eqf8" path="res://ui/tuning_panel/tuning_panel.gd" id="1_j4g72"]
+
+[node name="TuningPanel" type="CanvasLayer" unique_id=107537411]
+script = ExtResource("1_j4g72")

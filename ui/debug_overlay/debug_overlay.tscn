@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bbephjf254qhi"]
+
+[ext_resource type="Script" uid="uid://de1kftk5wonba" path="res://ui/debug_overlay/debug_overlay.gd" id="1_38iuu"]
+
+[node name="DebugOverlay" type="CanvasLayer" unique_id=1260465954]
+script = ExtResource("1_38iuu")

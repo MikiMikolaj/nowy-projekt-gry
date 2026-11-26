@@ -3,11 +3,7 @@
 class_name PlayerDamage
 extends Node
 
-## Set by the Dash state for its i-frames. Post-hurt invincibility is the separate timer below.
-var dash_invincible: bool = false:
-	set(value):
-		dash_invincible = value
-		_sync_invincibility()
+## Post-hurt invincibility. (The dash is invincible too, for as long as Player.is_dashing is true.)
 var invincibility_timer: float = 0.0
 ## Where the last hit came from, and whether it was a hazard. Read by the Hurt state.
 var last_hit_position: Vector2 = Vector2.ZERO
@@ -45,7 +41,7 @@ func _physics_process(delta: float) -> void:
 	# Counted in real physics steps only: during hitstop the engine still ticks, with a zero time step.
 	if delta > 0.0:
 		_teleport_grace = maxi(_teleport_grace - 1, 0)
-	_sync_invincibility()
+	sync_invincibility()
 	if _player.is_on_floor() and not _health.is_dead() and _has_floor_under_center() and not _is_near_hazard():
 		safe_position = _player.global_position
 
@@ -56,7 +52,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func is_invincible() -> bool:
-	return dash_invincible or invincibility_timer > 0.0 or _teleport_grace > 0
+	return _player.is_dashing or invincibility_timer > 0.0 or _teleport_grace > 0
 
 
 ## True while the post-hurt invincibility is running (the sprite flickers). Dash i-frames don't flicker.
@@ -70,7 +66,6 @@ func respawn() -> void:
 	safe_position = spawn_position
 	_health.reset()
 	invincibility_timer = 0.0
-	dash_invincible = false
 	_player.facing = 1
 	_player.refresh_dash()
 	_state_machine.transition_to(&"Idle")
@@ -83,7 +78,7 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 		return
 	_play_hurt_feel()
 	invincibility_timer = _player.stats.hurt_invincibility_time
-	_sync_invincibility()
+	sync_invincibility()
 	last_hit_position = hitbox.global_position
 	last_hit_was_hazard = hitbox.attack_data.is_hazard
 	if last_hit_was_hazard:
@@ -109,7 +104,7 @@ func _teleport(target: Vector2) -> void:
 	# Without this, physics interpolation would draw the player sliding across the level for a frame.
 	_player.reset_physics_interpolation()
 	_teleport_grace = TELEPORT_GRACE_TICKS
-	_sync_invincibility()
+	sync_invincibility()
 
 
 # "On floor" is also true when only a corner of the body is on a ledge. A spot like that is no good to
@@ -130,6 +125,7 @@ func _is_near_hazard() -> bool:
 	return false
 
 
-func _sync_invincibility() -> void:
+## Pushes the current invincibility into the HealthComponent the Hurtbox checks. Called whenever it changes.
+func sync_invincibility() -> void:
 	if _health != null:
 		_health.invincible = is_invincible()

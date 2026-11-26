@@ -1,17 +1,15 @@
-# Prototype Design Spec — Combat Playground v0.3
+# Prototype Design Spec — Combat Playground v0.4
 
 > Source of truth for the prototype. Every number here is a **starting value**. All of them live in `.tres` resources so you can tune them in the Inspector. Expect to change most of them after playtesting; that is the point of the prototype.
 
-## Changes since v0.2
+## Changes since v0.3
 
-v0.3 documents the prototype as built and tuned. Nothing here is a new request; it records what the game does now.
-
-- **Movement retuned (3.1–3.4):** faster run (780), slower accelerations, higher jump (270 px, 0.29 s) with much heavier falling (×3.7), lower max fall speed (1300), longer dash (400 px over 0.18 s) that is invincible for its whole length.
-- **Double jump added (3.2b):** one air jump, refreshed by landing or touching a wall.
-- **Combat tuning (4.2, 4.3, 4.5):** air attacks 0.22 s apart (was 0.25), side-hit recoil 20 px/s (was 120), perfect-dodge slow-mo 0.413 (was 0.3).
-- **Behaviour that v0.2 left open is now written down:** wall jump rules, ground dash cooldown vs air charges, swing angles, slam hit feel, hazards and safe ground, how hits interrupt actions, walker awareness, knockback directions.
-- **Playground (7):** the first stair platform and the right shaft wall were moved by hand; their real positions are listed.
-- **Debug overlay (9):** not built yet. F1 is bound but does nothing.
+- **No double jump (3.3).** The player has one jump; air mobility comes from the dash and the wall jump.
+- **The dash is invincible for its whole duration (3.4).** "Invincible while dashing" replaces the separate i-frame time, so dash tuning can never leave a gap.
+- **Perfect dodge is off by default (4.5).** The code stays behind the `perfect_dodge_enabled` toggle.
+- **Faster falling (3.2):** max_fall_speed 1300 → 2000. Apex of a full jump to the floor: 0.267 s → 0.20 s. A 640 px drop: 0.517 s → 0.35 s.
+- **Longer dash (3.4):** 400 → 460 px over the same 0.18 s.
+- **Tuning tools (9):** the debug overlay (F1) is built, and a live tuning panel (F2) was added.
 
 ## 1. Design pillars
 
@@ -43,7 +41,8 @@ v0.3 documents the prototype as built and tuned. Nothing here is a new request; 
 | attack | J, X | X / Square |
 | dash | K, Shift, Z | R1 / RB and R2 / RT |
 | debug_reset | R | Select / Back |
-| debug_overlay | F1 | — (not used yet, see 9) |
+| debug_overlay | F1 | — |
+| tuning_panel | F2 | — |
 
 Attack aiming uses a stricter threshold: vertical input counts only when |y| > 0.5. In practice this only decides the slam (down + attack in the air).
 
@@ -74,27 +73,17 @@ Attack aiming uses a stricter threshold: vertical input counts only when |y| > 0
 | fall_gravity_multiplier | 3.7 (falls much faster than it rises) |
 | jump_cut_multiplier | 0.4 (releasing jump early multiplies upward velocity by this) |
 | apex_hang_threshold / multiplier | when \|vy\| < 80 → gravity × 0.6 (brief float at the top, for air control) |
-| max_fall_speed | 1300 px/s |
+| max_fall_speed | 2000 px/s |
 | coyote_time | 0.10 s (can still jump after leaving a ledge) |
 | jump_buffer | 0.12 s (a jump pressed just before landing still fires) |
 
-### 3.2b Double jump
-
-| Param | Value |
-|---|---|
-| air_jumps | 1 (0 turns the double jump off) |
-| double_jump_height | 220 px (launch speed `√(2·g·h)` ≈ 1680 px/s) |
-| refreshes on | landing, or touching a wall (same rule as the air dash) |
-
-- Jump priority: ground or coyote jump first, then wall jump, then the double jump. Coyote time and walls never use up the air jump.
-- The jump cut applies to the double jump too.
-- Hits do **not** refresh the air jump; only the dash refreshes on hit.
+Measured fall times with these values: apex of a full jump to the floor **0.20 s**; a 640 px drop from rest **0.35 s**. Both reach max_fall_speed.
 
 ### 3.3 Wall slide and wall jump
 
 - A wall slide starts when airborne, falling, touching a wall (RayCast2D check, 4 px beyond the body) **and** holding toward it.
 - A wall jump works whenever the player is airborne and touching a wall (or within wall coyote time), not only while sliding. This lets the player chain wall jumps up a shaft while still rising.
-- There is no wall climbing.
+- There is no wall climbing and no double jump. The player has one jump; air mobility comes from the dash and the wall jump.
 
 | Param | Value |
 |---|---|
@@ -107,12 +96,12 @@ Attack aiming uses a stricter threshold: vertical input counts only when |y| > 0
 
 | Param | Value |
 |---|---|
-| dash_distance | 400 px |
-| dash_duration | 0.18 s (speed ≈ 2220 px/s) |
+| dash_distance | 460 px |
+| dash_duration | 0.18 s (speed ≈ 2556 px/s) |
 | dash_direction_mode | `HORIZONTAL` (default) or `EIGHT_WAY`; a toggle in PlayerStats for A/B testing |
 | air_dash_charges | 1 |
 | ground_dash_cooldown | 0.22 s |
-| invincibility window | first 0.22 s of the dash, which is longer than the dash itself, so the whole dash is invincible |
+| invincibility | the whole dash: the player is invincible exactly while in the Dash state, whatever its length |
 | gravity during dash | off (fixed height) |
 | exit speed | clamped to max_run_speed in the dash direction (keeps momentum without being too fast) |
 | attack cancel | allowed from 0.04 s into the dash |
@@ -216,7 +205,7 @@ A committed, powerful move. The reward is a hit in both directions; the risk is 
 ### 4.5 Risk/reward mechanics
 
 1. **Hit-to-refresh (core, always on).** Any attack that connects restores the air dash. An aggressive player can chain *dash → slash → dash* in the air. A passive player lands to recharge.
-2. **Perfect dodge (toggle: `perfect_dodge_enabled`, on).** If an enemy attack or contact hitbox overlaps the player during the dash's invincibility window:
+2. **Perfect dodge (toggle: `perfect_dodge_enabled`, OFF by default).** When enabled: if an enemy attack or contact hitbox overlaps the player during a dash:
    - 0.25 s (real time) of slow-mo at time_scale 0.413, plus a cyan flash on the player (0.15 s);
    - the dash charge is refunded, and the ground dash cooldown is cleared;
    - the next attack within 1.0 s deals **+1 damage** and uses finisher hitstop and shake (taken from combo Hit 3). A slam uses the bonus on both its hits. A pulsing cyan outline shows while the bonus is ready.
@@ -288,9 +277,21 @@ The floor surface is at y = 0; heights below are above the floor.
 - Level limits: x −128 to 5504, y −1024 to 384.
 - On respawn the camera cuts to the player instead of panning.
 
-## 9. Debug overlay (F1) — not built yet
+## 9. Tuning tools
 
-Planned: shows the current player state, velocity, on_floor/on_wall, dash charges, HP, combo step, time_scale and FPS. It must be built **in code** as a VBoxContainer of Labels, with no complex UI layout. The F1 action exists in the input map but nothing uses it yet.
+Both are built in code (no scene layout), sit on their own CanvasLayers above the game, and keep updating during hitstop.
+
+### 9.1 Debug overlay (F1)
+
+A VBoxContainer of Labels in the top-left corner showing: the current player state, velocity, on_floor / on_wall, dash charges, HP, combo step, time_scale, FPS, **last fall time** (from the moment the player starts moving down in the air until landing, in game time) and **last dash distance** (how far the player actually moved during the Dash state, in px). Hidden until F1 is pressed.
+
+### 9.2 Tuning panel (F2)
+
+A panel in the top-right corner with a Label + HSlider row for each of: max_run_speed, ground_accel, jump_height, time_to_apex, fall_gravity_multiplier, max_fall_speed, dash_distance, dash_duration.
+
+- Changes apply live to the player's stats; derived gravity, jump_velocity and dash speed are shown and recalculated immediately.
+- **Save** writes the current values into `entities/player/player_stats.tres` (keeping the file's uid). **Reset** reloads the file, discarding unsaved changes.
+- The mouse works on the panel while gameplay input keeps working: the sliders and buttons never take keyboard focus, so Space and the arrow keys still control the player.
 
 ## 10. Out of scope for this prototype
 
@@ -300,10 +301,8 @@ Final art, animation, sound (optional placeholder beeps at most), menus, saving,
 
 1. Should the dash be **horizontal or 8-way**? Test both with the toggle.
 2. Should enemy contact damage stay on during the enemy's stun?
-3. Is the perfect dodge fun, or does it add noise?
+3. Is the perfect dodge fun, or does it add noise? (It is off by default; turn it on with the toggle to test.)
 4. Does hitstop still feel impactful at these short Dead Cells-style durations, or does it need to be longer?
 5. Does the slam's landing recovery feel fair, or punishing?
 6. Does the wide arc make spacing too easy? If so, shrink the reach before adding enemies that punish it.
 7. Does this game want a resource (e.g. hits build "Edge" meter for a special)? Decide in the next phase.
-8. With the dash now invincible for its whole length (0.22 s window vs 0.18 s dash), is the perfect dodge too easy to trigger?
-9. Does the double jump make the stairs, gap and shaft too easy? They were designed without it.
